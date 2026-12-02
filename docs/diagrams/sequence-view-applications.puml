@@ -1,0 +1,25 @@
+@startuml sequence-view-applications
+title Sequence: просмотреть заявки по жильцу / диспетчеру (UC-17, UC-18)
+
+actor "Администратор" as A
+participant "AdminPage" as UI
+participant "ApplicationQueryService" as Q
+participant "ApplicationRepository" as Repo
+database "База данных" as DB
+
+A -> UI : выбрать разрез\n«по жильцу» / «по диспетчеру»
+UI -> Q : findApplications(filter)
+activate Q
+alt По жильцу
+  Q -> Repo : findByResident(residentId, filters)
+else По диспетчеру
+  Q -> Repo : findByDispatcher(dispatcherId, filters)
+end
+Repo -> DB : SELECT applications WHERE ...
+DB --> Repo : rows
+Repo --> Q : applications[]
+Q --> UI : список заявок
+deactivate Q
+UI --> A : таблица с сортировкой\nи фильтрами
+
+@enduml

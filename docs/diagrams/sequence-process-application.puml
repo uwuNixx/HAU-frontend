@@ -1,0 +1,31 @@
+@startuml sequence-process-application
+title Sequence: изменить статус заявки (UC-08)
+
+actor "Диспетчер" as D
+participant "ApplicationsPage" as UI
+participant "ApplicationService" as S
+participant "ApplicationRepository" as Repo
+participant "HistoryRepository" as H
+participant "NotificationService" as N
+
+D -> UI : открыть привязанную заявку
+D -> UI : выбрать новый статус и комментарий
+UI -> S : changeStatus(applicationId, newStatus, comment, dispatcherId)
+activate S
+S -> Repo : findById(applicationId)
+Repo --> S : application
+S -> S : проверить, что заявка\nпривязана к диспетчеру
+S -> S : проверить допустимость перехода
+alt Переход недопустим
+  S --> UI : ошибка перехода
+  UI --> D : показать допустимые статусы
+else Переход допустим
+  S -> Repo : updateStatus(applicationId, newStatus)
+  S -> H : addEvent(oldStatus -> newStatus,\nauthor = dispatcher)
+  S -> N : notifyResident(applicationId)
+  S --> UI : обновлённая заявка
+  UI --> D : статус изменён
+end
+deactivate S
+
+@enduml

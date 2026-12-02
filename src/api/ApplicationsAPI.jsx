@@ -32,9 +32,12 @@ const ApplicationsAPI = {
       return application;
     },
     update: function (application) {
-      this.get();
-      this.applications.shift(application);
-      return application;
+      const index = this.applications.findIndex((p) => p.id === application.id);
+      if (index === -1) {
+        throw new Error("Application not found");
+      }
+      this.applications[index] = { ...this.applications[index], ...application };
+      return this.applications[index];
     },
     fetchAll: function () {
       return new Promise((resolve) => {

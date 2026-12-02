@@ -1,0 +1,160 @@
+@startuml class-domain
+title Class: логическая модель предметной области
+
+hide circle
+skinparam classAttributeIconSize 0
+skinparam class {
+  BackgroundColor #FCFCFC
+  BorderColor #555555
+}
+
+abstract class "Пользователь" as User {
+  - id: int
+  - login: string
+  - passwordHash: string
+  - fullName: string
+  - phone: string
+  - email: string
+  - isActive: bool
+  - role: Роль
+  + войти(login, password): bool
+  + выйти(): void
+  + сменитьПароль(old, new): bool
+  + hasRole(role: Роль): bool
+}
+
+class "Жилец" as Resident {
+  - apartmentNumber: string
+  - entranceNumber: int
+  - floor: int
+  - area: decimal
+  + оставитьЗаявку(data): Заявка
+  + просмотретьСвоиЗаявки(): List<Заявка>
+}
+
+class "Диспетчер" as Dispatcher {
+  - personnelNumber: string
+  - specialization: string
+  + просмотретьПривязанныеЗаявки(): List<Заявка>
+  + изменитьЗаявку(id: int, data): bool
+  + изменитьСтатус(id: int, status: СтатусЗаявки, comment: string): bool
+  + просмотретьИнформациюОЖильце(residentId: int): Жилец
+}
+
+class "Администратор" as Admin {
+  - accessLevel: int
+  + привязатьДиспетчера(applicationId: int, dispatcherId: int): void
+  + создатьАккаунт(userData): Пользователь
+  + удалитьАккаунт(userId: int): bool
+  + просмотретьЗаявкиПоЖильцу(residentId: int): List<Заявка>
+  + просмотретьЗаявкиПоДиспетчеру(dispatcherId: int): List<Заявка>
+}
+
+class "Жилой комплекс" as Complex {
+  - id: int
+  - name: string
+  - address: string
+  - totalBuildings: int
+  - totalApartments: int
+  - managementCompany: string
+  - phone: string
+  - email: string
+  + получитьИнформацию(): ЖилойКомплекс
+  + получитьЖильцов(): List<Жилец>
+  + получитьЗаявки(): List<Заявка>
+}
+
+class "Заявка" as Application {
+  - id: int
+  - number: string
+  - description: string
+  - createdAt: datetime
+  - dueDate: date
+  - completedAt: datetime
+  - status: СтатусЗаявки
+  - comment: string
+  + создать(): void
+  + изменить(data): void
+  + изменитьСтатус(status: СтатусЗаявки, author: Пользователь): void
+  + привязатьДиспетчера(dispatcher: Диспетчер, admin: Администратор): void
+  + удалить(): void
+  + просрочена(): bool
+}
+
+class "Категория заявки" as Category {
+  - id: int
+  - name: string
+  - description: string
+  - slaHours: int
+  + получитьНазвание(): string
+}
+
+enum "Статус заявки" as Status {
+  НОВАЯ
+  ПРИНЯТА
+  В_РАБОТЕ
+  ВЫПОЛНЕНА
+  ОТКЛОНЕНА
+}
+
+class "Привязка" as Assignment {
+  - id: int
+  - assignedAt: datetime
+  - unassignedAt: datetime
+  - isActive: bool
+  - comment: string
+  + привязать(): void
+  + отвязать(): void
+}
+
+class "Событие заявки" as Event {
+  - id: int
+  - occurredAt: datetime
+  - oldStatus: СтатусЗаявки
+  - newStatus: СтатусЗаявки
+  - comment: string
+  + зафиксировать(): void
+}
+
+enum "Роль" as Role {
+  ЖИЛЕЦ
+  ДИСПЕТЧЕР
+  АДМИНИСТРАТОР
+}
+
+User <|-- Resident
+User <|-- Dispatcher
+User <|-- Admin
+
+Complex "1" --> "0..*" Resident : проживают
+Complex "1" --> "0..*" Dispatcher : обслуживают
+Complex "1" --> "0..*" Application : содержит
+Resident "1" --> "0..*" Application : создаёт
+Application "*" --> "1" Category : относится к
+Application "1" --> "0..*" Assignment : имеет
+Dispatcher "1" --> "0..*" Assignment : обрабатывает
+Admin "1" --> "0..*" Assignment : создаёт
+Application "1" --> "0..*" Event : содержит
+User "1" --> "0..*" Event : инициирует
+User "1" --> "1" Role : имеет
+Application --> Status : текущий статус
+
+note right of Application
+  Ограничения:
+  1) dueDate >= createdAt
+  2) одна активная привязка
+  3) НОВАЯ -> ПРИНЯТА -> В_РАБОТЕ
+     -> ВЫПОЛНЕНА
+  4) из нефинального статуса
+     допустимо ОТКЛОНЕНА
+  5) финальные статусы:
+     ВЫПОЛНЕНА, ОТКЛОНЕНА
+end note
+
+note bottom of User
+  Удаление аккаунта — логическое:
+  isActive = false. История заявок
+  сохраняется.
+end note
+
+@enduml

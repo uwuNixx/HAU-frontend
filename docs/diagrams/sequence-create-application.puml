@@ -1,0 +1,29 @@
+@startuml sequence-create-application
+title Sequence: оставить заявку (UC-05)
+
+actor "Жилец" as R
+participant "ApplicationForm" as F
+participant "ApplicationService" as S
+participant "ApplicationRepository" as Repo
+participant "HistoryRepository" as H
+participant "NotificationService" as N
+
+R -> F : категория, описание, срок
+F -> S : createApplication(data, residentId)
+activate S
+S -> S : проверить обязательные поля
+alt Данные некорректны
+  S --> F : список ошибок
+  F --> R : показать ошибки
+else Данные корректны
+  S -> S : подставить complexId\nиз профиля жильца
+  S -> Repo : save(application)
+  Repo --> S : application c id и номером
+  S -> H : addEvent(«Заявка создана»,\nstatus = «Новая»)
+  S -> N : notifyDispatchers(complexId)
+  S --> F : application
+  F --> R : заявка в разделе «Мои заявки»
+end
+deactivate S
+
+@enduml

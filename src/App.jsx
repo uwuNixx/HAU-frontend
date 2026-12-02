@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import AuthorizationAPI from './api/AuthorizationAPI';
 import LoginPage from './pages/LoginPage';
 import ApplicationsPage from './pages/ApplicationsPage';
+import ApplicationsGridPage from './pages/ApplicationsGridPage';
 import './App.css';
 
 export default function App() {
@@ -43,6 +44,10 @@ export default function App() {
         <Route
           path="/"
           element={currentUser ? <ApplicationsPage /> : <Navigate to="/login" replace />}
+        />
+        <Route
+          path="/applications/grid"
+          element={currentUser ? <ApplicationsGridPage /> : <Navigate to="/login" replace />}
         />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

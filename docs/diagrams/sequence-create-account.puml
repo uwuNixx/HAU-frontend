@@ -1,0 +1,28 @@
+@startuml sequence-create-account
+title Sequence: создать аккаунт жильца (UC-12)
+
+actor "Администратор" as A
+participant "AdminPage" as UI
+participant "AccountService" as S
+participant "UserRepository" as Repo
+participant "NotificationService" as N
+
+A -> UI : ФИО, телефон, email, логин,\nЖК, квартира
+UI -> S : createResident(data)
+activate S
+S -> Repo : findByLogin(login)
+Repo --> S : null / user
+alt Логин занят или данные некорректны
+  S --> UI : ошибка
+  UI --> A : показать ошибку
+else Логин свободен
+  S -> S : сгенерировать пароль и хеш
+  S -> Repo : save(user, residentProfile)
+  Repo --> S : user
+  S -> N : sendCredentials(email/phone)
+  S --> UI : аккаунт создан
+  UI --> A : аккаунт в списке жильцов
+end
+deactivate S
+
+@enduml

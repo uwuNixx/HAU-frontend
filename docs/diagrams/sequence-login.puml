@@ -1,0 +1,29 @@
+@startuml sequence-login
+title Sequence: авторизация (UC-01)
+
+actor "Пользователь" as U
+participant "LoginPage" as UI
+participant "AuthService" as Auth
+participant "UserRepository" as Repo
+database "База данных" as DB
+participant "Router" as Router
+
+U -> UI : ввести логин и пароль
+UI -> Auth : login(login, password)
+activate Auth
+Auth -> Repo : findByLogin(login)
+Repo -> DB : SELECT user
+DB --> Repo : user / null
+Repo --> Auth : user / null
+alt Пользователь не найден или пароль неверен
+  Auth --> UI : ошибка авторизации
+  UI --> U : «Неверный логин или пароль»
+else Успешная проверка
+  Auth -> Auth : проверить isActive\nи хеш пароля
+  Auth --> UI : сессия + роль
+  UI -> Router : перейти по роли
+  Router --> U : интерфейс жильца /\nдиспетчера / администратора
+end
+deactivate Auth
+
+@enduml

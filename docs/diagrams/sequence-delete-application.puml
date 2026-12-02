@@ -1,0 +1,27 @@
+@startuml sequence-delete-application
+title Sequence: удалить заявку (UC-10)
+
+actor "Пользователь" as U
+participant "ApplicationsPage" as UI
+participant "ApplicationService" as S
+participant "ApplicationRepository" as Repo
+participant "HistoryRepository" as H
+
+U -> UI : нажать «Удалить»
+UI -> S : deleteApplication(id, actorId)
+activate S
+S -> Repo : findById(id)
+Repo --> S : application
+S -> S : проверить права и статус
+alt Нет прав или заявка финальная
+  S --> UI : отказ
+  UI --> U : сообщение об ошибке
+else Удаление разрешено
+  S -> Repo : markDeleted(id)
+  S -> H : addEvent(«Заявка удалена», author)
+  S --> UI : ok
+  UI --> U : заявка скрыта из реестра
+end
+deactivate S
+
+@enduml

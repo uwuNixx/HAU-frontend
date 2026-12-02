@@ -1,94 +1,113 @@
 import { useEffect, useState } from 'react';
-import ApplicationsAPI from '../api/ApplicationsAPI';
+import { useDispatch, useSelector } from 'react-redux';
+import { Link } from 'react-router-dom';
 import ApplicationForm from '../components/ApplicationsForm';
 import ApplicationTable from '../components/ApplicationsTable';
 import ApplicationCard from '../components/ApplicationCard';
 import ApplicationSpinner from '../components/ApplicationSpinner';
-
+import {
+  fetchApplications,
+  createApplication,
+  deleteApplication,
+  updateApplication,
+} from '../features/applications/applicationsThunks';
+import {
+  selectApplicationsItems,
+  selectApplicationsStatus,
+  selectApplicationsError,
+} from '../features/applications/applicationsSelectors';
 
 export default function ApplicationsPage() {
-  const [applications, setApplications] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const dispatch = useDispatch();
+  const applications = useSelector(selectApplicationsItems);
+  const status = useSelector(selectApplicationsStatus);
+  const error = useSelector(selectApplicationsError);
   const [viewMode, setViewMode] = useState('table');
 
   useEffect(() => {
-    let cancelled = false;
-
-    ApplicationsAPI.fetchAll().then((items) => {
-      if (!cancelled) {
-        setApplications(items);
-        setLoading(false);
-      }
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    if (status === 'idle') {
+      dispatch(fetchApplications());
+    }
+  }, [status, dispatch]);
 
   const handleAdd = (data) => {
-    ApplicationsAPI.add(data);
-    setApplications([...ApplicationsAPI.all()]);
+    dispatch(createApplication(data));
   };
 
   const handleDelete = (id) => {
-    ApplicationsAPI.delete(id);
-    setApplications([...ApplicationsAPI.all()]);
+    dispatch(deleteApplication(id));
   };
 
-  const handleViewModeChange = (mode) => {
-    setViewMode(mode);
+  const handleUpdate = (application) => {
+    dispatch(updateApplication(application));
   };
 
-  if (loading) {
-    return (
-      <>
-        <ApplicationForm onAdd={handleAdd} />
-        <h1>Applications</h1>
-        <ApplicationSpinner />
-      </>
+  let content;
+  if (status === 'loading') {
+    content = <ApplicationSpinner />;
+  } else if (status === 'failed') {
+    content = (
+      <div className="form-error" role="alert">
+        <p>Ошибка загрузки заявок: {error}</p>
+        <button className="btn-add" type="button" onClick={() => dispatch(fetchApplications())}>
+          Повторить
+        </button>
+      </div>
     );
-  }
-
-    if (viewMode === 'cards') {
-    return (
+  } else if (viewMode === 'cards') {
+    content = (
       <>
         <div className="view-mode-switcher">
           <button
             className="btn-view-mode"
-            onClick={() => handleViewModeChange('table')}
+            type="button"
+            onClick={() => setViewMode('table')}
             style={{ background: '#851717', color: 'white' }}
           >
             Таблица
           </button>
         </div>
-        <h1>Applications</h1>
         {applications.map((application) => (
           <ApplicationCard
             key={application.id}
             application={application}
             onDelete={handleDelete}
+            onUpdate={handleUpdate}
             className="application-card"
           />
         ))}
       </>
     );
-  }
-
-
-    return (
+  } else {
+    content = (
       <>
         <div className="view-mode-switcher">
           <button
             className="btn-view-mode"
-            onClick={() => handleViewModeChange('cards')}
+            type="button"
+            onClick={() => setViewMode('cards')}
             style={{ background: '#851717', color: 'white' }}
           >
             Карточки
           </button>
         </div>
-        <h1>Applications</h1>
         <ApplicationTable applications={applications} onDelete={handleDelete} />
       </>
     );
+  }
+
+  return (
+    <>
+      <ApplicationForm onAdd={handleAdd} />
+
+      <div className="page-links">
+        <Link className="btn-view-mode" to="/applications/grid">
+          Открыть таблицу (библиотека)
+        </Link>
+      </div>
+
+      <h1>Applications</h1>
+      {content}
+    </>
+  );
 }

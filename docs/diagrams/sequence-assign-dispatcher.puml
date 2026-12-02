@@ -1,0 +1,30 @@
+@startuml sequence-assign-dispatcher
+title Sequence: привязать диспетчера к заявке (UC-11)
+
+actor "Администратор" as A
+participant "AdminPage" as UI
+participant "ApplicationService" as S
+participant "AssignmentRepository" as AR
+participant "HistoryRepository" as H
+participant "NotificationService" as N
+
+A -> UI : выбрать заявку и диспетчера
+UI -> S : assignDispatcher(applicationId, dispatcherId, adminId)
+activate S
+S -> S : проверить статус заявки\nи активность диспетчера
+alt Привязка невозможна
+  S --> UI : ошибка (заявка закрыта /\nдиспетчер заблокирован)
+  UI --> A : показать причину
+else Привязка возможна
+  S -> AR : deactivatePrevious(applicationId)
+  S -> AR : createAssignment(applicationId, dispatcherId, adminId)
+  AR --> S : assignment
+  S -> S : status = «Принята»
+  S -> H : addEvent(«Новая» -> «Принята»)
+  S -> N : notify(dispatcher, resident)
+  S --> UI : обновлённая заявка
+  UI --> A : заявка привязана
+end
+deactivate S
+
+@enduml

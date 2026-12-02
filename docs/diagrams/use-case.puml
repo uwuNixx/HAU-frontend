@@ -1,0 +1,87 @@
+@startuml use-case
+left to right direction
+skinparam packageStyle rectangle
+skinparam usecase {
+  BackgroundColor #F8F8F8
+  BorderColor #555555
+}
+skinparam actor {
+  BackgroundColor #FFFFFF
+}
+
+actor "Жилец" as Resident
+actor "Диспетчер" as Dispatcher
+actor "Администратор" as Admin
+
+rectangle "Система управления заявками жилого комплекса (HAU)" {
+  usecase "UC-01\nАвторизоваться" as UC01
+  usecase "UC-02\nВыйти из системы" as UC02
+  usecase "UC-03\nПросмотреть информацию\nо жилом комплексе" as UC03
+  usecase "UC-04\nПросмотреть свои заявки" as UC04
+  usecase "UC-05\nОставить заявку" as UC05
+  usecase "UC-06\nПросмотреть привязанные\nзаявки" as UC06
+  usecase "UC-07\nИзменить заявку" as UC07
+  usecase "UC-08\nИзменить статус заявки" as UC08
+  usecase "UC-09\nПросмотреть информацию\nо жильце" as UC09
+  usecase "UC-10\nУдалить заявку" as UC10
+  usecase "UC-11\nПривязать диспетчера\nк заявке" as UC11
+  usecase "UC-12\nСоздать аккаунт жильца" as UC12
+  usecase "UC-13\nУдалить аккаунт жильца" as UC13
+  usecase "UC-14\nСоздать аккаунт диспетчера" as UC14
+  usecase "UC-15\nУдалить аккаунт диспетчера" as UC15
+  usecase "UC-16\nПросмотреть информацию\nо диспетчере" as UC16
+  usecase "UC-17\nПросмотреть заявки\nпо жильцу" as UC17
+  usecase "UC-18\nПросмотреть заявки,\nпривязанные к диспетчеру" as UC18
+  usecase "UC-19\nПросмотреть реестр заявок" as UC19
+}
+
+Resident --> UC01
+Resident --> UC02
+Resident --> UC04
+Resident --> UC05
+
+Dispatcher --> UC01
+Dispatcher --> UC02
+Dispatcher --> UC03
+Dispatcher --> UC06
+Dispatcher --> UC07
+Dispatcher --> UC08
+Dispatcher --> UC09
+Dispatcher --> UC10
+Dispatcher --> UC19
+
+Admin --> UC01
+Admin --> UC02
+Admin --> UC03
+Admin --> UC09
+Admin --> UC10
+Admin --> UC11
+Admin --> UC12
+Admin --> UC13
+Admin --> UC14
+Admin --> UC15
+Admin --> UC16
+Admin --> UC17
+Admin --> UC18
+Admin --> UC19
+
+UC06 ..> UC19 : <<extend>>
+UC17 ..> UC19 : <<extend>>
+UC18 ..> UC19 : <<extend>>
+UC07 ..> UC06 : <<extend>>
+UC08 ..> UC07 : <<extend>>
+UC11 ..> UC19 : <<include>>
+
+note bottom of UC01
+  UC-01 является предусловием
+  для всех остальных вариантов
+  использования.
+end note
+
+note right of UC06
+  Формулировка «привязанные заявки»
+  означает «заявки, назначенные
+  данному диспетчеру».
+end note
+
+@enduml

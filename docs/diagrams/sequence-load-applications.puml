@@ -1,0 +1,36 @@
+@startuml sequence-load-applications
+title Sequence: просмотр заявок (UC-04, UC-06, UC-19)
+
+actor "Пользователь" as U
+participant "ApplicationsPage" as P
+participant "ApplicationQueryService" as Q
+participant "ApplicationRepository" as Repo
+database "База данных" as DB
+participant "ApplicationsTable" as T
+
+U -> P : открыть раздел заявок
+P -> P : loading = true
+P -> Q : getApplications(actor, filters)
+activate Q
+Q -> Q : определить область видимости\nпо роли
+alt Жилец
+  Q -> Repo : findByResident(currentUserId)
+else Диспетчер
+  Q -> Repo : findByDispatcher(currentUserId)
+else Администратор
+  Q -> Repo : findAll(filters)
+end
+Repo -> DB : SELECT applications ...
+DB --> Repo : rows
+Repo --> Q : applications[]
+Q --> P : applications[]
+deactivate Q
+P -> P : loading = false
+alt Список не пуст
+  P -> T : передать applications
+  T --> U : таблица / карточки
+else Список пуст
+  T --> U : «Заявок пока нет»
+end
+
+@enduml
