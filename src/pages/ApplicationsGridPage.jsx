@@ -1,17 +1,25 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { Link } from 'react-router-dom';
-import { flexRender } from '@tanstack/react-table';
+import { Link as RouterLink } from 'react-router-dom';
 import {
-  getCoreRowModel,
-  legacyCreateColumnHelper as createColumnHelper,
-  useLegacyTable as useReactTable,
-} from '@tanstack/react-table/legacy';
-import ApplicationForm from '../components/ApplicationsForm';
-import ApplicationSpinner from '../components/ApplicationSpinner';
+  Alert,
+  Button,
+  CircularProgress,
+  Paper,
+  Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Typography,
+} from '@mui/material';
+import ApplicationFormDialog from '../components/ApplicationFormDialog';
 import {
   fetchApplications,
   createApplication,
+  updateApplication,
   deleteApplication,
 } from '../features/applications/applicationsThunks';
 import {
@@ -20,13 +28,14 @@ import {
   selectApplicationsError,
 } from '../features/applications/applicationsSelectors';
 
-const columnHelper = createColumnHelper();
-
 export default function ApplicationsGridPage() {
   const dispatch = useDispatch();
   const applications = useSelector(selectApplicationsItems);
   const status = useSelector(selectApplicationsStatus);
   const error = useSelector(selectApplicationsError);
+
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [editingApplication, setEditingApplication] = useState(null);
 
   useEffect(() => {
     if (status === 'idle') {
@@ -34,120 +43,124 @@ export default function ApplicationsGridPage() {
     }
   }, [status, dispatch]);
 
-  const handleAdd = (data) => {
-    dispatch(createApplication(data));
+  const openCreateDialog = () => {
+    setEditingApplication(null);
+    setIsDialogOpen(true);
   };
 
-  const columns = useMemo(
-    () => [
-      columnHelper.accessor('id', {
-        header: '№',
-        cell: (info) => info.getValue(),
-      }),
-      columnHelper.accessor('type', {
-        header: 'Тип',
-        cell: (info) => info.getValue(),
-      }),
-      columnHelper.accessor('comment', {
-        header: 'Комментарий',
-        cell: (info) => info.getValue(),
-      }),
-      columnHelper.accessor('status', {
-        header: 'Статус',
-        cell: (info) => info.getValue(),
-      }),
-      columnHelper.accessor('dueDate', {
-        header: 'Срок',
-        cell: (info) => info.getValue(),
-      }),
-      columnHelper.accessor('linkedDispatcher', {
-        header: 'Диспетчер',
-        cell: (info) => info.getValue(),
-      }),
-      columnHelper.display({
-        id: 'actions',
-        header: 'Действия',
-        cell: (info) => (
-          <button
-            className="btn-delete"
-            type="button"
-            onClick={() => dispatch(deleteApplication(info.row.original.id))}
-          >
-            Удалить
-          </button>
-        ),
-      }),
-    ],
-    [dispatch]
-  );
+  const openEditDialog = (application) => {
+    setEditingApplication(application);
+    setIsDialogOpen(true);
+  };
 
-  const table = useReactTable({
-    data: applications,
-    columns,
-    getCoreRowModel: getCoreRowModel(),
-  });
+  const closeDialog = () => {
+    setIsDialogOpen(false);
+    setEditingApplication(null);
+  };
 
-  let content;
-  if (status === 'loading') {
-    content = <ApplicationSpinner />;
-  } else if (status === 'failed') {
-    content = (
-      <div className="form-error" role="alert">
-        <p>Ошибка загрузки заявок: {error}</p>
-        <button className="btn-add" type="button" onClick={() => dispatch(fetchApplications())}>
-          Повторить
-        </button>
-      </div>
-    );
-  } else {
-    content = (
-      <table className="app-table">
-        <thead>
-          {table.getHeaderGroups().map((headerGroup) => (
-            <tr key={headerGroup.id}>
-              {headerGroup.headers.map((header) => (
-                <th key={header.id}>
-                  {header.isPlaceholder
-                    ? null
-                    : flexRender(header.column.columnDef.header, header.getContext())}
-                </th>
-              ))}
-            </tr>
-          ))}
-        </thead>
-        <tbody>
-          {table.getRowModel().rows.length === 0 ? (
-            <tr>
-              <td colSpan={columns.length}>Заявок пока нет</td>
-            </tr>
-          ) : (
-            table.getRowModel().rows.map((row) => (
-              <tr key={row.id}>
-                {row.getVisibleCells().map((cell) => (
-                  <td key={cell.id}>
-                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                  </td>
-                ))}
-              </tr>
-            ))
-          )}
-        </tbody>
-      </table>
-    );
-  }
+  const handleSubmit = (data) => {
+    if (editingApplication) {
+      dispatch(updateApplication({ ...editingApplication, ...data }));
+    } else {
+      dispatch(createApplication(data));
+    }
+  };
+
+  const handleDelete = (id) => {
+    dispatch(deleteApplication(id));
+  };
 
   return (
-    <>
-      <ApplicationForm onAdd={handleAdd} />
+    <Stack spacing={2}>
+      <Stack direction="row" justifyContent="space-between" alignItems="center">
+        <Typography variant="h4">Заявки (Material UI)</Typography>
+        <Stack direction="row" spacing={1}>
+          <Button component={RouterLink} to="/" variant="outlined">
+            К основной странице
+          </Button>
+          <Button variant="contained" onClick={openCreateDialog}>
+            Добавить заявку
+          </Button>
+        </Stack>
+      </Stack>
 
-      <div className="page-links">
-        <Link className="btn-view-mode" to="/">
-          Назад к основной странице
-        </Link>
-      </div>
+      {status === 'loading' && (
+        <Stack direction="row" spacing={1} alignItems="center">
+          <CircularProgress size={24} />
+          <Typography>Загрузка заявок...</Typography>
+        </Stack>
+      )}
 
-      <h1>Applications (TanStack Table)</h1>
-      {content}
-    </>
+      {status === 'failed' && (
+        <Alert
+          severity="error"
+          action={
+            <Button color="inherit" size="small" onClick={() => dispatch(fetchApplications())}>
+              Повторить
+            </Button>
+          }
+        >
+          Ошибка загрузки заявок: {error}
+        </Alert>
+      )}
+
+      {status !== 'loading' && status !== 'failed' && (
+        <TableContainer component={Paper}>
+          <Table>
+            <TableHead>
+              <TableRow>
+                <TableCell>№</TableCell>
+                <TableCell>Тип</TableCell>
+                <TableCell>Комментарий</TableCell>
+                <TableCell>Статус</TableCell>
+                <TableCell>Срок</TableCell>
+                <TableCell>Диспетчер</TableCell>
+                <TableCell>Действия</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {applications.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={7}>Заявок пока нет</TableCell>
+                </TableRow>
+              ) : (
+                applications.map((application) => (
+                  <TableRow key={application.id}>
+                    <TableCell>{application.id}</TableCell>
+                    <TableCell>{application.type}</TableCell>
+                    <TableCell>{application.comment}</TableCell>
+                    <TableCell>{application.status}</TableCell>
+                    <TableCell>{application.dueDate}</TableCell>
+                    <TableCell>{application.linkedDispatcher}</TableCell>
+                    <TableCell>
+                      <Stack direction="row" spacing={1}>
+                        <Button size="small" variant="outlined" onClick={() => openEditDialog(application)}>
+                          Изменить
+                        </Button>
+                        <Button
+                          size="small"
+                          color="error"
+                          variant="outlined"
+                          onClick={() => handleDelete(application.id)}
+                        >
+                          Удалить
+                        </Button>
+                      </Stack>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </TableContainer>
+      )}
+
+      <ApplicationFormDialog
+        open={isDialogOpen}
+        onClose={closeDialog}
+        onSubmit={handleSubmit}
+        initialData={editingApplication}
+      />
+    </Stack>
   );
 }
