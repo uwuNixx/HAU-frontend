@@ -16,6 +16,7 @@ import {
   Typography,
 } from '@mui/material';
 import ApplicationFormDialog from '../components/ApplicationFormDialog';
+import ConfirmDeleteDialog from '../components/ConfirmDeleteDialog';
 import {
   fetchApplications,
   createApplication,
@@ -36,6 +37,7 @@ export default function ApplicationsGridPage() {
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingApplication, setEditingApplication] = useState(null);
+  const [pendingDeleteId, setPendingDeleteId] = useState(null);
 
   useEffect(() => {
     if (status === 'idle') {
@@ -66,8 +68,14 @@ export default function ApplicationsGridPage() {
     }
   };
 
-  const handleDelete = (id) => {
-    dispatch(deleteApplication(id));
+  const handleDeleteRequest = (id) => {
+    setPendingDeleteId(id);
+  };
+
+  const handleConfirmDelete = () => {
+    if (pendingDeleteId === null) return;
+    dispatch(deleteApplication(pendingDeleteId));
+    setPendingDeleteId(null);
   };
 
   return (
@@ -141,7 +149,7 @@ export default function ApplicationsGridPage() {
                           size="small"
                           color="error"
                           variant="outlined"
-                          onClick={() => handleDelete(application.id)}
+                          onClick={() => handleDeleteRequest(application.id)}
                         >
                           Удалить
                         </Button>
@@ -160,6 +168,17 @@ export default function ApplicationsGridPage() {
         onClose={closeDialog}
         onSubmit={handleSubmit}
         initialData={editingApplication}
+      />
+
+      <ConfirmDeleteDialog
+        open={pendingDeleteId !== null}
+        message={
+          pendingDeleteId !== null
+            ? `Вы уверены, что хотите удалить заявку №${pendingDeleteId}?`
+            : ''
+        }
+        onCancel={() => setPendingDeleteId(null)}
+        onConfirm={handleConfirmDelete}
       />
     </Stack>
   );

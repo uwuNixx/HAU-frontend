@@ -45,7 +45,7 @@ export default function App() {
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
-      <div className="app">
+      <div className="app" data-theme={mode}>
         <header className="app-header">
           <span className="app-header__user">
             {currentUser ? `${currentUser.fullName} (${currentUser.role})` : 'HAU'}

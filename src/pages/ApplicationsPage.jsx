@@ -5,6 +5,7 @@ import ApplicationForm from '../components/ApplicationsForm';
 import ApplicationTable from '../components/ApplicationsTable';
 import ApplicationCard from '../components/ApplicationCard';
 import ApplicationSpinner from '../components/ApplicationSpinner';
+import ConfirmDeleteDialog from '../components/ConfirmDeleteDialog';
 import {
   fetchApplications,
   createApplication,
@@ -23,6 +24,7 @@ export default function ApplicationsPage() {
   const status = useSelector(selectApplicationsStatus);
   const error = useSelector(selectApplicationsError);
   const [viewMode, setViewMode] = useState('table');
+  const [pendingDeleteId, setPendingDeleteId] = useState(null);
 
   useEffect(() => {
     if (status === 'idle') {
@@ -34,8 +36,14 @@ export default function ApplicationsPage() {
     dispatch(createApplication(data));
   };
 
-  const handleDelete = (id) => {
-    dispatch(deleteApplication(id));
+  const handleDeleteRequest = (id) => {
+    setPendingDeleteId(id);
+  };
+
+  const handleConfirmDelete = () => {
+    if (pendingDeleteId === null) return;
+    dispatch(deleteApplication(pendingDeleteId));
+    setPendingDeleteId(null);
   };
 
   const handleUpdate = (application) => {
@@ -71,7 +79,7 @@ export default function ApplicationsPage() {
           <ApplicationCard
             key={application.id}
             application={application}
-            onDelete={handleDelete}
+            onDelete={handleDeleteRequest}
             onUpdate={handleUpdate}
             className="application-card"
           />
@@ -91,7 +99,7 @@ export default function ApplicationsPage() {
             Карточки
           </button>
         </div>
-        <ApplicationTable applications={applications} onDelete={handleDelete} />
+        <ApplicationTable applications={applications} onDelete={handleDeleteRequest} />
       </>
     );
   }
@@ -108,6 +116,17 @@ export default function ApplicationsPage() {
 
       <h1>Applications</h1>
       {content}
+
+      <ConfirmDeleteDialog
+        open={pendingDeleteId !== null}
+        message={
+          pendingDeleteId !== null
+            ? `Вы уверены, что хотите удалить заявку №${pendingDeleteId}?`
+            : ''
+        }
+        onCancel={() => setPendingDeleteId(null)}
+        onConfirm={handleConfirmDelete}
+      />
     </>
   );
 }
