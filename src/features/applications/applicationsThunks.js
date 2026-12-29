@@ -17,7 +17,7 @@ export const createApplication = createAsyncThunk(
   'applications/create',
   async (applicationData, { rejectWithValue }) => {
     try {
-      const created = ApplicationsAPI.add(applicationData);
+      const created = await ApplicationsAPI.add(applicationData);
       return created;
     } catch (error) {
       return rejectWithValue(error.message || 'Не удалось создать заявку');
@@ -29,7 +29,7 @@ export const updateApplication = createAsyncThunk(
   'applications/update',
   async (application, { rejectWithValue }) => {
     try {
-      const updated = ApplicationsAPI.update(application);
+      const updated = await ApplicationsAPI.update(application);
       return updated;
     } catch (error) {
       return rejectWithValue(error.message || 'Не удалось обновить заявку');
@@ -41,7 +41,7 @@ export const deleteApplication = createAsyncThunk(
   'applications/delete',
   async (id, { rejectWithValue }) => {
     try {
-      ApplicationsAPI.delete(id);
+      await ApplicationsAPI.delete(id);
       return id;
     } catch (error) {
       return rejectWithValue(error.message || 'Не удалось удалить заявку');

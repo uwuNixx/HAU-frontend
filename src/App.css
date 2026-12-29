@@ -50,6 +50,20 @@ h1 { margin-top: 24px; }
 .app-table td { text-align: left; padding: 12px; }
 .app-table thead { border-bottom: 2px solid #ddd; }
 .app-table tbody tr:nth-child(odd) { background: #f7f7f7; }
+.sort-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.sort-button:hover { opacity: 0.75; }
+.sort-indicator { font-size: 10px; line-height: 1; }
 
 [data-theme='dark'] .app-table thead { border-bottom-color: #444; }
 [data-theme='dark'] .app-table tbody tr:nth-child(odd) { background: #2b2b2b; }

@@ -13,10 +13,12 @@ import {
   TableContainer,
   TableHead,
   TableRow,
+  TableSortLabel,
   Typography,
 } from '@mui/material';
 import ApplicationFormDialog from '../components/ApplicationFormDialog';
 import ConfirmDeleteDialog from '../components/ConfirmDeleteDialog';
+import { getNextSort, sortApplications } from '../utils/sortApplications';
 import {
   fetchApplications,
   createApplication,
@@ -29,6 +31,15 @@ import {
   selectApplicationsError,
 } from '../features/applications/applicationsSelectors';
 
+const COLUMNS = [
+  { key: 'id', label: '№' },
+  { key: 'type', label: 'Тип' },
+  { key: 'comment', label: 'Комментарий' },
+  { key: 'status', label: 'Статус' },
+  { key: 'dueDate', label: 'Срок' },
+  { key: 'linkedDispatcher', label: 'Диспетчер' },
+];
+
 export default function ApplicationsGridPage() {
   const dispatch = useDispatch();
   const applications = useSelector(selectApplicationsItems);
@@ -38,6 +49,13 @@ export default function ApplicationsGridPage() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingApplication, setEditingApplication] = useState(null);
   const [pendingDeleteId, setPendingDeleteId] = useState(null);
+  const [sortConfig, setSortConfig] = useState(null);
+
+  const sortedApplications = sortApplications(applications, sortConfig);
+
+  const handleSort = (column) => {
+    setSortConfig((prev) => getNextSort(prev, column));
+  };
 
   useEffect(() => {
     if (status === 'idle') {
@@ -117,22 +135,35 @@ export default function ApplicationsGridPage() {
           <Table>
             <TableHead>
               <TableRow>
-                <TableCell>№</TableCell>
-                <TableCell>Тип</TableCell>
-                <TableCell>Комментарий</TableCell>
-                <TableCell>Статус</TableCell>
-                <TableCell>Срок</TableCell>
-                <TableCell>Диспетчер</TableCell>
+                {COLUMNS.map(({ key, label }) => {
+                  const isActive = sortConfig?.column === key;
+                  const direction = isActive ? sortConfig.direction : 'asc';
+
+                  return (
+                    <TableCell
+                      key={key}
+                      sortDirection={isActive ? sortConfig.direction : false}
+                    >
+                      <TableSortLabel
+                        active={isActive}
+                        direction={direction}
+                        onClick={() => handleSort(key)}
+                      >
+                        {label}
+                      </TableSortLabel>
+                    </TableCell>
+                  );
+                })}
                 <TableCell>Действия</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
-              {applications.length === 0 ? (
+              {sortedApplications.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={7}>Заявок пока нет</TableCell>
                 </TableRow>
               ) : (
-                applications.map((application) => (
+                sortedApplications.map((application) => (
                   <TableRow key={application.id}>
                     <TableCell>{application.id}</TableCell>
                     <TableCell>{application.type}</TableCell>
